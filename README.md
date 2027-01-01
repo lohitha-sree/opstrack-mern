@@ -148,11 +148,13 @@ Build verification for the frontend:
 npm run build:frontend
 ```
 
-### Verified Test Coverage (9/9 passing)
+### Verified Test Coverage (11/11 passing)
 - MongoDB readiness probe (`GET /api/health`)
 - Service payload validation (`400`) & duplicate slug handling (`409`)
 - Incident creation (`201`), code generation, and automatic service health degradation on critical severity
 - Safe service deletion protection (`409` while incidents are linked)
+- Invalid status transition rejection (`400`) without mutating saved incident state *(added from Code0 suggestion)*
+- Malformed JSON body handling (`400 Invalid JSON payload` instead of `500`) *(added from Code0 review)*
 - Timeline note creation and automatic `resolvedAt` assignment on resolution
 - Summary stats aggregation accuracy
 - Malformed ObjectId (`400`) and unknown route (`404`) handling
@@ -162,18 +164,18 @@ npm run build:frontend
 
 - **No authentication/RBAC yet:** Designed as a single-team internal console without user login or JWT sessions.
 - **Polling/manual refresh instead of WebSockets:** Data refreshes after every action and on filter changes; live multi-user updates via Socket.IO/SSE are a planned enhancement.
-- **Incident code generation:** Sequential `INC-xxxx` generation reads the latest record; under very high concurrent writes, a dedicated MongoDB atomic counter collection would prevent rare `409` collisions.
+- **Incident code generation:** Sequential `INC-xxxx` generation reads the latest max numeric suffix; under very high concurrent writes, a dedicated MongoDB atomic counter collection would prevent rare `409` collisions.
 - **Screenshot/demo link:** Add your own screenshots or Loom demo link inside `docs/screenshots/` after recording locally.
 
 ## AI Development Experience (Code0 VS Code Extension)
 
-Below are the documented development tasks performed using the [Code0 VS Code Extension (`frigga.code0`)](https://marketplace.visualstudio.com/items?itemName=frigga.code0) against the `lohitha-sree/opstrack-mern` checkout.
+Below are the documented development activities completed with the [Code0 VS Code Extension (`frigga.code0`)](https://marketplace.visualstudio.com/items?itemName=frigga.code0) against `lohitha-sree/opstrack-mern`.
 
 | # | Development Task | How Code0 Helped | What I Independently Verified | Final Outcome |
 | :- | :--- | :--- | :--- | :--- |
-| 1 | Backend code walkthrough & concurrency review (`backend/src/controllers/incidentController.js`) | Traced `updateIncident`, `addIncidentNote`, `createIncident`, `getSummaryStats`, and `generateIncidentCode` using local file reads (`Get-Content`) and line-range checks. Identified that `updateIncident` only updates `resolvedAt` and appends a timeline transition entry when `status` changes (lines 174–183), that there is no strict transition matrix beyond `validateIncidentPayload`, and flagged that `generateIncidentCode` (lines 10–22) uses a read-then-write pattern that could collide under concurrent incident creation. | Cross-checked line numbers and `git diff` against `backend/src/controllers/incidentController.js` (no uncommitted local drift) and verified `resolvedAt` handling on create, status update, note snapshot, and MTTR aggregation (lines 31–50, 124–136, 204–213). | Confirmed the controller logic is accurate for single-team workflows and documented the high-concurrency `generateIncidentCode` atomic-counter improvement under **Known Limitations**. |
-| 2 | Middleware validation & error handling review (`validate.js`, `errorHandler.js`) | *Queued in Code0 — awaiting run notes.* | *Pending manual verification.* | *In progress.* |
-| 3 | Test coverage suggestion (`backend/tests/api.test.js`) | *Queued in Code0 — awaiting run notes.* | *Pending manual verification.* | *In progress.* |
+| 1 | Backend code walkthrough & concurrency review (`backend/src/controllers/incidentController.js`) | Traced `updateIncident`, `addIncidentNote`, `createIncident`, `getSummaryStats`, and `generateIncidentCode`. Confirmed `updateIncident` only updates `resolvedAt` and appends a timeline entry when `status` changes (lines 174–183), noted there is no strict transition matrix beyond `validateIncidentPayload`, and flagged the read-then-write race in `generateIncidentCode` (lines 10–22). | Cross-checked line numbers and `git diff` against `incidentController.js` and verified `resolvedAt` handling on create, status update, note snapshot, and MTTR aggregation (lines 31–50, 124–136, 204–213). | Confirmed correctness for single-team usage and documented the atomic-counter improvement under **Known Limitations**. |
+| 2 | Middleware validation & error handling audit (`backend/src/middleware/validate.js`, `errorHandler.js`) | Flagged three real gaps: (1) malformed JSON and oversized payloads from `express.json({ limit: '1mb' })` fell through to `500` instead of `400`/`413`; (2) `description`, `assignee`, `deploymentRef`, and `rootCause` coerced non-strings via `String(value)`; (3) `endpoint` only checked the `http(s)://` prefix instead of parsing the URL. | Reviewed each flagged line in `errorHandler.js` and `validate.js` against Express error properties (`entity.parse.failed`, `entity.too.large`) and Node's `URL` parser. | Applied all three fixes: mapped parser errors to `400`/`413`, required strict strings for text fields, and validated endpoints with `new URL()` requiring `http:`/`https:` and a hostname. |
+| 3 | Integration test design (`backend/tests/api.test.js`) | Proposed adding a test ensuring `PATCH /api/incidents/:id` rejects an invalid status (`"closed"`) with `400` and field-level error details without altering the stored incident status (`investigating`). | Reviewed the suggested test against the allowed status enum and existing test ordering (after creation, before resolution). | Added the invalid-status test plus a malformed JSON `400` test in `api.test.js`; re-ran `npm run test:backend` with **11/11 tests passing**. |
 
 ## Author
 

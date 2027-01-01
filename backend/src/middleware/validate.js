@@ -66,16 +66,33 @@ export function validateServicePayload(body, { partial = false } = {}) {
   }
 
   if (body.endpoint !== undefined) {
-    const endpoint = typeof body.endpoint === 'string' ? body.endpoint.trim() : '';
-    if (endpoint && !/^https?:\/\/.+/i.test(endpoint)) {
-      details.push({ field: 'endpoint', message: 'Endpoint must start with http:// or https://' });
+    if (typeof body.endpoint !== 'string') {
+      details.push({ field: 'endpoint', message: 'Endpoint must be a string' });
     } else {
-      data.endpoint = endpoint;
+      const endpoint = body.endpoint.trim();
+      if (endpoint) {
+        try {
+          const parsed = new URL(endpoint);
+          if (!['http:', 'https:'].includes(parsed.protocol) || !parsed.hostname) {
+            details.push({ field: 'endpoint', message: 'Endpoint must be a valid http:// or https:// URL' });
+          } else {
+            data.endpoint = endpoint;
+          }
+        } catch {
+          details.push({ field: 'endpoint', message: 'Endpoint must be a valid http:// or https:// URL' });
+        }
+      } else {
+        data.endpoint = '';
+      }
     }
   }
 
   if (body.description !== undefined) {
-    data.description = String(body.description).trim().slice(0, 300);
+    if (typeof body.description !== 'string') {
+      details.push({ field: 'description', message: 'Description must be a string' });
+    } else {
+      data.description = body.description.trim().slice(0, 300);
+    }
   }
 
   if (details.length > 0) {
@@ -141,16 +158,28 @@ export function validateIncidentPayload(body, { partial = false } = {}) {
   }
 
   if (body.assignee !== undefined) {
-    const assignee = String(body.assignee).trim();
-    data.assignee = assignee ? assignee.slice(0, 80) : 'Unassigned';
+    if (typeof body.assignee !== 'string') {
+      details.push({ field: 'assignee', message: 'Assignee must be a string' });
+    } else {
+      const assignee = body.assignee.trim();
+      data.assignee = assignee ? assignee.slice(0, 80) : 'Unassigned';
+    }
   }
 
   if (body.deploymentRef !== undefined) {
-    data.deploymentRef = String(body.deploymentRef).trim().slice(0, 64);
+    if (typeof body.deploymentRef !== 'string') {
+      details.push({ field: 'deploymentRef', message: 'Deployment reference must be a string' });
+    } else {
+      data.deploymentRef = body.deploymentRef.trim().slice(0, 64);
+    }
   }
 
   if (body.rootCause !== undefined) {
-    data.rootCause = String(body.rootCause).trim().slice(0, 1000);
+    if (typeof body.rootCause !== 'string') {
+      details.push({ field: 'rootCause', message: 'Root cause must be a string' });
+    } else {
+      data.rootCause = body.rootCause.trim().slice(0, 1000);
+    }
   }
 
   if (details.length > 0) {

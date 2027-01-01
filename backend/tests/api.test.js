@@ -120,6 +120,34 @@ describe('OpsTrack REST API + MongoDB integration', () => {
     assert.equal(res.status, 409);
   });
 
+  it('PATCH /api/incidents/:id rejects an invalid status without changing the incident', async () => {
+    const res = await fetch(`${baseUrl}/api/incidents/${createdIncidentId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: 'closed' }),
+    });
+
+    assert.equal(res.status, 400);
+    const body = await res.json();
+    assert.equal(body.error, 'Incident validation failed');
+    assert.ok(body.details.some((detail) => detail.field === 'status'));
+
+    const current = await fetch(`${baseUrl}/api/incidents/${createdIncidentId}`);
+    const currentBody = await current.json();
+    assert.equal(currentBody.data.status, 'investigating');
+  });
+
+  it('POST /api/incidents returns 400 on malformed JSON body', async () => {
+    const res = await fetch(`${baseUrl}/api/incidents`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"title": broken',
+    });
+    assert.equal(res.status, 400);
+    const body = await res.json();
+    assert.equal(body.error, 'Invalid JSON payload');
+  });
+
   it('POST /api/incidents/:id/notes adds update and transitions status to resolved', async () => {
     const res = await fetch(`${baseUrl}/api/incidents/${createdIncidentId}/notes`, {
       method: 'POST',

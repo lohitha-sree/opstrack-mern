@@ -36,6 +36,18 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
+  if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400 && 'body' in err)) {
+    return res.status(400).json({
+      error: 'Invalid JSON payload',
+    });
+  }
+
+  if (err.type === 'entity.too.large' || err.status === 413) {
+    return res.status(413).json({
+      error: 'Request payload exceeds maximum allowed size (1mb)',
+    });
+  }
+
   if (err.name === 'ValidationError') {
     const details = Object.values(err.errors).map((e) => ({
       field: e.path,
