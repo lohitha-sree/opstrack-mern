@@ -686,6 +686,14 @@ textarea {
   flex-direction: column;
 }
 
+.modal > form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .drawer {
   background: var(--surface);
   width: 100%;
@@ -704,6 +712,7 @@ textarea {
   align-items: flex-start;
   justify-content: space-between;
   gap: 14px;
+  flex-shrink: 0;
 }
 
 .modal-title {
@@ -717,6 +726,7 @@ textarea {
   padding: 20px 22px;
   overflow-y: auto;
   flex: 1;
+  min-height: 0;
 }
 
 .modal-footer {
@@ -727,6 +737,7 @@ textarea {
   justify-content: flex-end;
   gap: 10px;
   background: var(--surface-subtle);
+  flex-shrink: 0;
 }
 
 /* Forms */

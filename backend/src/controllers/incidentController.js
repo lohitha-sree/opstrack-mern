@@ -4,13 +4,20 @@ import { assertValidObjectId, HttpError } from '../middleware/errorHandler.js';
 import { validateIncidentPayload, validateNotePayload } from '../middleware/validate.js';
 
 /**
- * Generates the next sequential human-readable incident code (e.g. INC-1042).
+ * Generates the next sequential human-readable incident code (e.g. INC-1006)
+ * by taking the highest numeric suffix across existing codes, independent of createdAt order.
  */
 async function generateIncidentCode() {
-  const latest = await Incident.findOne().sort({ createdAt: -1, code: -1 }).select('code').lean();
-  const match = latest?.code?.match(/INC-(\d+)/);
-  const nextNumber = match ? Number(match[1]) + 1 : 1001;
-  return `INC-${nextNumber}`;
+  const existing = await Incident.find({}, { code: 1 }).lean();
+  let maxNumber = 1000;
+  for (const doc of existing) {
+    const match = doc?.code?.match(/^INC-(\d+)$/);
+    if (match) {
+      const num = Number(match[1]);
+      if (num > maxNumber) maxNumber = num;
+    }
+  }
+  return `INC-${maxNumber + 1}`;
 }
 
 export async function getSummaryStats(_req, res) {

@@ -17,6 +17,7 @@ describe('OpsTrack REST API + MongoDB integration', () => {
   before(async () => {
     await connectDatabase(TEST_URI);
     await Promise.all([Service.deleteMany({}), Incident.deleteMany({})]);
+    await Promise.all([Service.syncIndexes(), Incident.syncIndexes()]);
 
     const app = createApp();
     await new Promise((resolve) => {

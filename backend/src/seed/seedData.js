@@ -202,8 +202,8 @@ async function seed() {
   for (const inc of sampleIncidents) {
     await Incident.findOneAndUpdate(
       { code: inc.code },
-      { $setOnInsert: inc },
-      { upsert: true, new: true }
+      { $setOnInsert: { ...inc, updatedAt: inc.resolvedAt || inc.createdAt } },
+      { upsert: true, new: true, timestamps: false }
     );
   }
 
