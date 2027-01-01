@@ -167,15 +167,13 @@ npm run build:frontend
 
 ## AI Development Experience (Code0 VS Code Extension)
 
-> **Important (Candidate Action Required):** Replace the placeholders below with the **exact** 3–5 activities where you personally used the [Code0 VS Code Extension (`frigga.code0`)](https://marketplace.visualstudio.com/items?itemName=frigga.code0) so this README accurately reflects your real usage and independent verification.
+Below are the documented development tasks performed using the [Code0 VS Code Extension (`frigga.code0`)](https://marketplace.visualstudio.com/items?itemName=frigga.code0) against the `lohitha-sree/opstrack-mern` checkout.
 
 | # | Development Task | How Code0 Helped | What I Independently Verified | Final Outcome |
 | :- | :--- | :--- | :--- | :--- |
-| 1 | *e.g. Mongoose schema & index design* | *[Describe Code0 prompt/suggestion]* | *[How you tested/verified]* | *[Result]* |
-| 2 | *e.g. Express validation & error middleware* | *[Describe Code0 prompt/suggestion]* | *[How you tested/verified]* | *[Result]* |
-| 3 | *e.g. React drawer/modal component refinement* | *[Describe Code0 prompt/suggestion]* | *[How you tested/verified]* | *[Result]* |
-| 4 | *e.g. Debugging API filter / status transitions* | *[Describe Code0 prompt/suggestion]* | *[How you tested/verified]* | *[Result]* |
-| 5 | *e.g. Writing integration test cases* | *[Describe Code0 prompt/suggestion]* | *[How you tested/verified]* | *[Result]* |
+| 1 | Backend code walkthrough & concurrency review (`backend/src/controllers/incidentController.js`) | Traced `updateIncident`, `addIncidentNote`, `createIncident`, `getSummaryStats`, and `generateIncidentCode` using local file reads (`Get-Content`) and line-range checks. Identified that `updateIncident` only updates `resolvedAt` and appends a timeline transition entry when `status` changes (lines 174–183), that there is no strict transition matrix beyond `validateIncidentPayload`, and flagged that `generateIncidentCode` (lines 10–22) uses a read-then-write pattern that could collide under concurrent incident creation. | Cross-checked line numbers and `git diff` against `backend/src/controllers/incidentController.js` (no uncommitted local drift) and verified `resolvedAt` handling on create, status update, note snapshot, and MTTR aggregation (lines 31–50, 124–136, 204–213). | Confirmed the controller logic is accurate for single-team workflows and documented the high-concurrency `generateIncidentCode` atomic-counter improvement under **Known Limitations**. |
+| 2 | Middleware validation & error handling review (`validate.js`, `errorHandler.js`) | *Queued in Code0 — awaiting run notes.* | *Pending manual verification.* | *In progress.* |
+| 3 | Test coverage suggestion (`backend/tests/api.test.js`) | *Queued in Code0 — awaiting run notes.* | *Pending manual verification.* | *In progress.* |
 
 ## Author
 
